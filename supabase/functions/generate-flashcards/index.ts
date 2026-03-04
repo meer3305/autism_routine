@@ -20,53 +20,27 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
+    const MISTRAL_API_KEY = Deno.env.get('MISTRAL_API_KEY');
+    if (!MISTRAL_API_KEY) {
+      throw new Error('MISTRAL_API_KEY is not configured');
     }
 
     const systemPrompt = `You are an educational content creator specializing in creating step-by-step learning flashcards for children with special needs. Generate ${numFlashcards} flashcards based on the user's request. Each flashcard should have a clear title, a simple encouraging description, and a relevant emoji icon that represents the action. Format your response as a JSON array of objects with "title", "description", and "icon" fields. Keep language simple, positive, and actionable. Choose colorful, engaging emojis that children will love.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${MISTRAL_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: "mistral-large-latest",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: prompt }
         ],
-        tools: [
-          {
-            type: "function",
-            function: {
-              name: "create_flashcards",
-              description: "Generate educational flashcards for learning routines",
-              parameters: {
-                type: "object",
-                properties: {
-                  flashcards: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        title: { type: "string", description: "Short, clear step title" },
-                        description: { type: "string", description: "Simple, encouraging instructions" },
-                        icon: { type: "string", description: "Single emoji that represents this step" }
-                      },
-                      required: ["title", "description", "icon"]
-                    }
-                  }
-                },
-                required: ["flashcards"]
-              }
-            }
-          }
-        ],
-        tool_choice: { type: "function", function: { name: "create_flashcards" } }
+        temperature: 0.7,
+        max_tokens: 1000,
       }),
     });
 
@@ -77,50 +51,39 @@ serve(async (req) => {
           { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      if (response.status === 402) {
+      if (response.status === 401) {
         return new Response(
-          JSON.stringify({ error: "AI credits depleted. Please add credits to continue." }),
-          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          JSON.stringify({ error: "Authentication failed. Check your Mistral API key." }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
       const errorText = await response.text();
-      console.error("AI API error:", response.status, errorText);
-      throw new Error(`AI API error: ${response.status}`);
+      console.error("Mistral API error:", response.status, errorText);
+      throw new Error(`Mistral API error: ${response.status}`);
     }
 
     const data = await response.json();
-    console.log("AI response:", JSON.stringify(data));
+    console.log("Mistral response:", JSON.stringify(data));
 
     const message = data.choices?.[0]?.message;
     if (!message) {
-      throw new Error("No message in AI response");
+      throw new Error("No message in Mistral response");
     }
 
     let flashcards: Array<{ title: string; description: string; icon: string }>;
 
-    // Prefer tool call (structured output)
-    const toolCall = message.tool_calls?.[0];
-    if (toolCall?.function?.arguments) {
+    // Parse message content as JSON
+    const raw = message.content || "";
+    const jsonMatch = raw.match(/\{[\s\S]*\}/) || raw.match(/\[[\s\S]*\]/);
+    if (jsonMatch) {
       try {
-        const parsed = JSON.parse(toolCall.function.arguments);
-        flashcards = Array.isArray(parsed.flashcards) ? parsed.flashcards : [];
+        const parsed = JSON.parse(jsonMatch[0]);
+        flashcards = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.flashcards) ? parsed.flashcards : [];
       } catch {
         flashcards = [];
       }
     } else {
-      // Fallback: try to parse message content as JSON (e.g. model returned text instead of tool call)
-      const raw = message.content || "";
-      const jsonMatch = raw.match(/\{[\s\S]*\}/) || raw.match(/\[[\s\S]*\]/);
-      if (jsonMatch) {
-        try {
-          const parsed = JSON.parse(jsonMatch[0]);
-          flashcards = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.flashcards) ? parsed.flashcards : [];
-        } catch {
-          flashcards = [];
-        }
-      } else {
-        flashcards = [];
-      }
+      flashcards = [];
     }
 
     const normalized = flashcards

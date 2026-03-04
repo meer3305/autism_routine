@@ -1,22 +1,77 @@
-# Welcome to your Lovable project
+# RoutineAI - AI-Driven Routine Adaptation for Children with ASD
 
-## Project info
+Transform daily routines into visual stories with AI. Create personalized flashcards and videos to help children with Autism Spectrum Disorder adapt to new experiences with confidence.
 
-**URL**: https://lovable.dev/projects/9104fad7-a343-48a1-84ea-674e705532bc
+## Project Overview
 
-## How can I edit this code?
+RoutineAI is a comprehensive application designed to help children with autism spectrum disorder (ASD) navigate daily routines through engaging, AI-powered visual narratives and interactive learning experiences.
 
-There are several ways of editing your application.
+### Key Features
+- **AI-Powered Flashcard Generation** - Mistral AI creates personalized learning flashcards
+- **Social Story Generator** - Generates 5-step stories for any situation using Mistral AI
+- **Therapist Dashboard** - AI-driven behavioral insights and progress reports
+- **18+ Pre-built Routines** - From morning routines to special celebrations
+- **Video Integration** - Each routine step can have accompanying videos
+- **Therapist Assistant** - Generate behavioral insights and export reports
+- **Multi-language Support** - Support for multiple languages
+- **Rewards System** - Gamified learning experience
 
-**Use Lovable**
+## Environment Setup
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/9104fad7-a343-48a1-84ea-674e705532bc) and start prompting.
+### Required Environment Variables
 
-Changes made via Lovable will be committed automatically to this repo.
+Create a `.env.local` file with the following:
+
+```
+VITE_MISTRAL_API_KEY=your_mistral_api_key_here
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_supabase_key
+VITE_GEMINI_API_KEY=optional_gemini_key_if_using_gemini
+VITE_DEMO_MODE=true
+```
+
+### Mistral AI Setup
+
+1. Get your API key from [Mistral AI Console](https://console.mistral.ai/)
+2. Add the key to your `.env.local` as `VITE_MISTRAL_API_KEY`
+3. The following Mistral models are used:
+   - `mistral-large-latest` - For all AI generation tasks (flashcards, stories, insights)
+
+## 18 Built-in Routines
+
+### Daily Routines
+- Morning Routine
+- Bedtime Routine
+- Daily Essential Routine
+- Lunchtime Routine
+
+### Transitions & Outings
+- Getting Ready for School
+- Grocery Shopping
+- Visit to the Dentist
+- Doctor Checkup
+
+### Self-Care & Health
+- Bath Time Ritual
+- Medicine Time
+
+### Activities & Recreation
+- Playground Fun
+- Movie Night
+- Sports Practice
+
+### Learning & Development
+- Homework Time
+
+### Social & Family
+- Playing with Sibling
+- Birthday Celebration
+
+## How to Edit This Code
 
 **Use your preferred IDE**
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+You can clone this repo and work on it directly using your favorite code editor.
 
 The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
 
@@ -38,7 +93,7 @@ npm run dev
 
 ## Routine videos (recordings)
 
-Step-by-step routines (Morning, Bedtime) can show your own MP4 recordings instead of generated videos.
+Step-by-step routines can show your own MP4 recordings instead of generated videos.
 
 1. **Put your MP4s in `api/recordings/`**  
    Use the names from `api/recordings/README.md` (e.g. `brush_teeth.mp4`, `wake_up.mp4`, or the fallback names like `brushing your teeth.mp4`).
@@ -62,13 +117,13 @@ Step-by-step routines (Morning, Bedtime) can show your own MP4 recordings instea
    - The API uses **only** these recordings (no moviepy/HuggingFace), so "Use my recording" works without FUNCTION_INVOCATION_FAILED.
    - After pulling these changes, **redeploy** so the lightweight API and your recordings are live. If you see "No recording found", add the matching file and redeploy.
 
-**Edit a file directly in GitHub**
+## Edit a file directly in GitHub
 
 - Navigate to the desired file(s).
 - Click the "Edit" button (pencil icon) at the top right of the file view.
 - Make your changes and commit the changes.
 
-**Use GitHub Codespaces**
+## Use GitHub Codespaces
 
 - Navigate to the main page of your repository.
 - Click on the "Code" button (green button) near the top right.
@@ -80,20 +135,27 @@ Step-by-step routines (Morning, Bedtime) can show your own MP4 recordings instea
 
 This project is built with:
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- **Frontend**: Vite, TypeScript, React, shadcn-ui, Tailwind CSS
+- **Backend**: FastAPI (Python), Supabase
+- **AI Integration**: Mistral AI API
+- **Video Processing**: FFmpeg (for server-side video operations)
+- **Database**: Supabase (PostgreSQL)
+- **Authentication**: Supabase Auth
+- **Styling**: Tailwind CSS with custom themes
 
-## How can I deploy this project?
+## How to Deploy This Project
 
-Simply open [Lovable](https://lovable.dev/projects/9104fad7-a343-48a1-84ea-674e705532bc) and click on Share -> Publish.
+Deploy to your preferred platform (Vercel, AWS, Heroku, etc.) by following their documentation. Ensure environment variables for Mistral AI and Supabase are properly configured.
 
-## Can I connect a custom domain to my Lovable project?
+### Vercel Deployment
 
-Yes, you can!
+1. Connect your GitHub repository to Vercel
+2. Add environment variables in Vercel project settings:
+   - `VITE_MISTRAL_API_KEY`
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. Deploy with a single click
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+### Custom Domain
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+To connect a custom domain to your deployment, follow your host provider's documentation.

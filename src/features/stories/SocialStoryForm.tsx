@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BookOpen, Sparkles, Loader2 } from 'lucide-react';
 import { getEmojiForText } from '@/utils/emojiMapper';
+import { generateSocialStoryWithMistral } from '@/utils/mistral';
+import { toast } from 'sonner';
 
 export interface StoryStep {
     step: number;
@@ -25,49 +27,24 @@ export const SocialStoryForm: React.FC<SocialStoryFormProps> = ({ onGenerate }) 
     const [loading, setLoading] = useState(false);
 
     const generateStory = async () => {
+        if (!topic.trim()) {
+            toast.error('Please enter a topic');
+            return;
+        }
+
         setLoading(true);
-        // Simulate AI Generation
-        setTimeout(() => {
-            const mockStory: StoryStep[] = [
-                {
-                    step: 1,
-                    title: `Getting Ready for ${topic}`,
-                    text: `Today we are going to learn about ${topic}. It's going to be a new adventure!`,
-                    emotionSupport: 'It is okay to feel curious about new things.',
-                    emoji: getEmojiForText(topic)
-                },
-                {
-                    step: 2,
-                    title: 'Taking Small Steps',
-                    text: `First, we will get everything we need. We can do this together.`,
-                    emotionSupport: 'You are doing a great job being patient.',
-                    emoji: '🤝'
-                },
-                {
-                    step: 3,
-                    title: 'Stay Calm and Breathe',
-                    text: `When we arrive, we will take a deep breath. The environment might be different, but we are safe.`,
-                    emotionSupport: 'If you feel overwhelmed, it is okay to take a break.',
-                    emoji: '🧘'
-                },
-                {
-                    step: 4,
-                    title: 'Learning and Doing',
-                    text: `Now it is time for ${topic}. We focus on one thing at a time. Special people are there to help.`,
-                    emotionSupport: 'You are brave and strong.',
-                    emoji: '🦁'
-                },
-                {
-                    step: 5,
-                    title: 'All Done!',
-                    text: `We finished! We can feel happy because we tried something new today.`,
-                    emotionSupport: `I am so proud of how you handled ${topic}!`,
-                    emoji: '🎖️'
-                }
-            ];
-            onGenerate(mockStory);
+        try {
+            const childAge = parseInt(age);
+            const story = await generateSocialStoryWithMistral(topic, childAge);
+            onGenerate(story);
+            toast.success('Story generated successfully!');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to generate story';
+            toast.error(message);
+            console.error('Error generating story:', error);
+        } finally {
             setLoading(false);
-        }, 1500);
+        }
     };
 
     return (
