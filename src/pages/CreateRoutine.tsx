@@ -6,18 +6,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Trash2, Sparkles, Wand2, Library, Sun, Moon, BookOpen } from "lucide-react";
+import { Plus, Trash2, Sparkles, Wand2, Library, Sun, Moon, BookOpen, Video } from "lucide-react";
 import { toast } from "sonner";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { demoStore } from "@/integrations/demo/store";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { resolveVideoFile, isAIVideoStep } from "@/utils/videoMapping";
 
 interface Flashcard {
   title: string;
   description: string;
   icon?: string;
+  video_url?: string;
 }
 
 interface DefaultRoutine {
@@ -50,7 +52,7 @@ export default function CreateRoutine() {
   const [aiPrompt, setAiPrompt] = useState("");
   const [defaultRoutines, setDefaultRoutines] = useState<DefaultRoutine[]>([]);
   const [flashcards, setFlashcards] = useState<Array<Flashcard>>([
-    { title: "", description: "", icon: "📝" }
+    { title: "", description: "", icon: "📝", video_url: "" }
   ]);
 
   const fetchDefaultRoutines = useCallback(async () => {
@@ -234,7 +236,7 @@ export default function CreateRoutine() {
             { title: "Sit down", description: "Get comfortable", icon: "🛋️" },
             { title: "Choose movie", description: "Pick a movie together", icon: "📽️" },
             { title: "Watch quietly", description: "Enjoy the movie", icon: "🤐" },
-            { title: "Bedtime", description: "Clean up and go to bed", icon: "🛏️" },
+            { title: "Bedtime", description: "Clean up and go to bed", icon: "🛌️" },
           ],
         },
         {
@@ -308,17 +310,40 @@ export default function CreateRoutine() {
   }, [fetchDefaultRoutines]);
 
   const addFlashcard = () => {
-    setFlashcards([...flashcards, { title: "", description: "", icon: "📝" }]);
+    setFlashcards([...flashcards, { title: "", description: "", icon: "📝", video_url: "" }]);
   };
 
   const removeFlashcard = (index: number) => {
     setFlashcards(flashcards.filter((_, i) => i !== index));
   };
 
-  const updateFlashcard = (index: number, field: "title" | "description" | "icon", value: string) => {
+  const updateFlashcard = (index: number, field: "title" | "description" | "icon" | "video_url", value: string) => {
     const updated = [...flashcards];
     updated[index][field] = value;
     setFlashcards(updated);
+  };
+
+  const autoFillVideos = () => {
+    const updatedFlashcards = flashcards.map(card => {
+      // Skip AI video steps (they'll be generated dynamically)
+      if (isAIVideoStep(card.title, card.description)) {
+        return { ...card, video_url: "" };
+      }
+      
+      // Try to map to local video files
+      if (!card.video_url && card.title) {
+        const videoFile = resolveVideoFile(card.title, card.description);
+        return { ...card, video_url: videoFile || "" };
+      }
+      return card;
+    });
+    setFlashcards(updatedFlashcards);
+    const filledCount = updatedFlashcards.filter(c => c.video_url).length;
+    if (filledCount > 0) {
+      toast.success(`Auto-mapped ${filledCount} local video${filledCount > 1 ? 's' : ''}!`);
+    } else {
+      toast.info("No matching local videos found. You can add MP4 files to server/recordings.");
+    }
   };
 
   const handleGenerateFlashcards = async (promptOverride?: string) => {
@@ -518,7 +543,8 @@ export default function CreateRoutine() {
             step_number: index + 1,
             title: card.title,
             description: card.description,
-            icon: card.icon || "📝"
+            icon: card.icon || "📝",
+            video_url: card.video_url || null
           }));
 
         const { error: flashcardsError } = await supabase
@@ -650,15 +676,26 @@ export default function CreateRoutine() {
                       <div className="space-y-6 pt-4 border-t-2 border-dashed border-muted">
                         <div className="flex items-center justify-between">
                           <h3 className="font-fredoka text-xl text-slate-800">Steps</h3>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={addFlashcard}
-                            className="rounded-xl h-10 font-fredoka border-2 border-primary/20 text-primary hover:bg-primary/5"
-                          >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Add Step
-                          </Button>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={autoFillVideos}
+                              className="rounded-xl h-10 font-fredoka border-2 border-secondary/20 text-secondary hover:bg-secondary/5"
+                            >
+                              <Video className="w-4 h-4 mr-2" />
+                              Auto-fill Videos
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={addFlashcard}
+                              className="rounded-xl h-10 font-fredoka border-2 border-primary/20 text-primary hover:bg-primary/5"
+                            >
+                              <Plus className="w-4 h-4 mr-2" />
+                              Add Step
+                            </Button>
+                          </div>
                         </div>
 
                         <div className="space-y-4">
@@ -700,6 +737,18 @@ export default function CreateRoutine() {
                                       onChange={(e) => updateFlashcard(index, "description", e.target.value)}
                                       className="rounded-xl border-none shadow-inner bg-white/80 min-h-[80px]"
                                       rows={2}
+                                    />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label className="text-[10px] uppercase tracking-wider text-slate-400 font-bold ml-1 flex items-center gap-1">
+                                      <Video className="w-3 h-3" />
+                                      YouTube Video URL (optional)
+                                    </Label>
+                                    <Input
+                                      placeholder="e.g., https://www.youtube.com/watch?v=..."
+                                      value={card.video_url || ""}
+                                      onChange={(e) => updateFlashcard(index, "video_url", e.target.value)}
+                                      className="h-10 rounded-xl border-none shadow-inner bg-white/80"
                                     />
                                   </div>
                                 </div>

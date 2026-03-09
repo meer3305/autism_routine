@@ -26,10 +26,16 @@ VIDEOS_DIR = os.path.join(os.path.dirname(__file__), "videos")
 os.makedirs(VIDEOS_DIR, exist_ok=True)
 app.mount("/videos", StaticFiles(directory=VIDEOS_DIR), name="videos")
 
+# Also serve recordings directly (for direct access to original files)
+RECORDINGS_DIR = os.path.join(os.path.dirname(__file__), "recordings")
+os.makedirs(RECORDINGS_DIR, exist_ok=True)
+app.mount("/recordings", StaticFiles(directory=RECORDINGS_DIR), name="recordings")
+
 # Recordings resolver: use MP4s from server/recordings (no moviepy dependency)
 from recordings_resolver import resolve_recording
 
 
+@app.post("/api/generate-animation")
 @app.post("/generate-animation")
 async def generate_animation_endpoint(
     prompt: str = Query(..., description="Flashcard text, e.g., 'Brush your teeth'"),
@@ -56,3 +62,39 @@ async def generate_animation_endpoint(
     except Exception as e:
         logging.exception("Error in /generate-animation endpoint")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/list-recordings")
+@app.get("/list-recordings")
+async def list_recordings():
+    """
+    List all available MP4 files in the recordings directory.
+    Useful for debugging and seeing what videos are available.
+    """
+    try:
+        recordings_dir = os.path.join(os.path.dirname(__file__), "recordings")
+        if not os.path.exists(recordings_dir):
+            return {"recordings": [], "count": 0}
+        
+        files = [f for f in os.listdir(recordings_dir) if f.lower().endswith('.mp4')]
+        files.sort()
+        
+        return {
+            "recordings": files,
+            "count": len(files),
+            "path": recordings_dir
+        }
+    except Exception as e:
+        logging.exception("Error listing recordings")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# Enable logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001, log_level="info")

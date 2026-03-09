@@ -77,7 +77,7 @@ export const demoStore = {
     icon: string;
     description: string | null;
     video_url?: string | null;
-  }, flashcards: Array<{ title: string; description: string; icon?: string }>) {
+  }, flashcards: Array<{ title: string; description: string; icon?: string; video_url?: string }>) {
     const data = read();
     const id = crypto.randomUUID();
     const routine: DemoRoutine = {
@@ -96,7 +96,7 @@ export const demoStore = {
       description: c.description,
       icon: c.icon ?? "📝",
       image_url: null,
-      video_url: null,
+      video_url: c.video_url ?? null,
     }));
     data.routines.push(routine);
     data.flashcards.push(...fc);

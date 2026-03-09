@@ -499,12 +499,21 @@ export default function RoutineDetail() {
                       <div className="flex flex-col gap-3">
                         {currentCard.video_url && (
                           <div className="rounded-2xl overflow-hidden shadow-cartoon border-2 border-white mt-2">
-                            <video
-                              src={currentCard.video_url}
-                              controls
-                              playsInline
-                              className="w-full"
-                            />
+                            {currentCard.video_url.includes('youtube.com') || currentCard.video_url.includes('youtu.be') ? (
+                              <iframe
+                                src={currentCard.video_url.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/')}
+                                className="w-full aspect-video"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            ) : (
+                              <video
+                                src={currentCard.video_url}
+                                controls
+                                playsInline
+                                className="w-full"
+                              />
+                            )}
                           </div>
                         )}
                         {!currentCard.video_url && (
@@ -592,13 +601,24 @@ export default function RoutineDetail() {
               </DialogDescription>
             </DialogHeader>
             {routine?.video_url && (
-              <video
-                src={routine.video_url}
-                controls
-                autoPlay
-                playsInline
-                style={{ width: '100%', height: 'auto' }}
-              />
+              <>
+                {routine.video_url.includes('youtube.com') || routine.video_url.includes('youtu.be') ? (
+                  <iframe
+                    src={routine.video_url.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/')}
+                    className="w-full aspect-video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video
+                    src={routine.video_url}
+                    controls
+                    autoPlay
+                    playsInline
+                    style={{ width: '100%', height: 'auto' }}
+                  />
+                )}
+              </>
             )}
           </DialogContent>
         </Dialog>
